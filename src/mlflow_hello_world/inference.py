@@ -59,7 +59,7 @@ def _prepare_features(customers_df: pd.DataFrame) -> pd.DataFrame:
     missing = sorted(set(config.FEATURE_COLUMNS) - set(customers_df.columns))
     if missing:
         raise ValueError(f"Missing feature columns for inference: {missing}")
-    return customers_df[config.FEATURE_COLUMNS].copy()
+    return pd.DataFrame(customers_df[config.FEATURE_COLUMNS]).copy()
 
 
 @mlflow.trace(name="score_customers")

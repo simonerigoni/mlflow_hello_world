@@ -3,6 +3,7 @@
 import runpy
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -29,14 +30,18 @@ def test_generate_churn_dataset_schema_and_signal() -> None:
     assert df["customer_id"].is_unique
     assert set(df[config.TARGET_COLUMN].unique()) == {0, 1}
 
-    churn_rate = float(df[config.TARGET_COLUMN].mean())
+    churn_rate = float(df[config.TARGET_COLUMN].to_numpy().mean())
     assert 0.20 <= churn_rate <= 0.45
 
     # Churned customers should clearly have more support tickets and longer inactivity.
     churned = df[df[config.TARGET_COLUMN] == 1]
     retained = df[df[config.TARGET_COLUMN] == 0]
-    assert churned["support_tickets"].mean() > retained["support_tickets"].mean()
-    assert churned["days_since_last_order"].mean() > retained["days_since_last_order"].mean()
+    assert float(np.asarray(churned["support_tickets"]).mean()) > float(
+        np.asarray(retained["support_tickets"]).mean()
+    )
+    assert float(np.asarray(churned["days_since_last_order"]).mean()) > float(
+        np.asarray(retained["days_since_last_order"]).mean()
+    )
 
 
 def test_generate_churn_dataset_rejects_too_few_rows() -> None:

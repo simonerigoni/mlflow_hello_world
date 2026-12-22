@@ -118,22 +118,22 @@ def split_dataset(
         random_state=seed,
         stratify=df[config.TARGET_COLUMN],
     )
-    train_df = train_df.reset_index(drop=True)
-    test_df = test_df.reset_index(drop=True)
+    train_frame = pd.DataFrame(train_df).reset_index(drop=True)
+    test_frame = pd.DataFrame(test_df).reset_index(drop=True)
 
     return DatasetSplit(
-        train_df=train_df,
-        test_df=test_df,
-        X_train=train_df[config.FEATURE_COLUMNS].copy(),
-        y_train=train_df[config.TARGET_COLUMN].copy(),
-        X_test=test_df[config.FEATURE_COLUMNS].copy(),
-        y_test=test_df[config.TARGET_COLUMN].copy(),
+        train_df=train_frame,
+        test_df=test_frame,
+        X_train=pd.DataFrame(train_frame[config.FEATURE_COLUMNS]).copy(),
+        y_train=pd.Series(train_frame[config.TARGET_COLUMN]).copy(),
+        X_test=pd.DataFrame(test_frame[config.FEATURE_COLUMNS]).copy(),
+        y_test=pd.Series(test_frame[config.TARGET_COLUMN]).copy(),
     )
 
 
 if __name__ == "__main__":
     dataset = generate_churn_dataset()
     output_path = save_dataset(dataset, config.DATASET_CSV)
-    churn_rate = float(dataset[config.TARGET_COLUMN].mean())
+    churn_rate = float(dataset[config.TARGET_COLUMN].to_numpy().mean())
     print(f"Saved {len(dataset)} rows to {output_path} (churn rate: {churn_rate:.1%})")
     print(dataset.head().to_string(index=False))

@@ -13,7 +13,9 @@ from typing import Any
 os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
 
 import mlflow  # noqa: E402
+import numpy as np  # noqa: E402
 from mlflow import MlflowClient  # noqa: E402
+from mlflow import sklearn as mlflow_sklearn  # noqa: E402
 from mlflow.data.pandas_dataset import from_pandas  # noqa: E402
 from mlflow.models import infer_signature  # noqa: E402
 from sklearn.base import BaseEstimator  # noqa: E402
@@ -104,23 +106,17 @@ def build_candidate_models(seed: int = config.RANDOM_SEED) -> list[CandidateMode
         ),
         CandidateModel(
             run_name="rf-depth-4",
-            estimator=RandomForestClassifier(
-                n_estimators=100, max_depth=4, random_state=seed
-            ),
+            estimator=RandomForestClassifier(n_estimators=100, max_depth=4, random_state=seed),
             skops_trusted_types=TREE_TRUSTED_TYPES,
         ),
         CandidateModel(
             run_name="rf-depth-8",
-            estimator=RandomForestClassifier(
-                n_estimators=100, max_depth=8, random_state=seed
-            ),
+            estimator=RandomForestClassifier(n_estimators=100, max_depth=8, random_state=seed),
             skops_trusted_types=TREE_TRUSTED_TYPES,
         ),
         CandidateModel(
             run_name="gb-depth-3",
-            estimator=GradientBoostingClassifier(
-                n_estimators=100, max_depth=3, random_state=seed
-            ),
+            estimator=GradientBoostingClassifier(n_estimators=100, max_depth=3, random_state=seed),
             skops_trusted_types=TREE_TRUSTED_TYPES,
         ),
     ]
@@ -165,10 +161,10 @@ def _evaluate_candidate(
         y_prob = estimator.predict_proba(split.X_test)[:, 1]
 
         test_accuracy = float(accuracy_score(split.y_test, y_pred))
-        test_precision = float(precision_score(split.y_test, y_pred, zero_division=0))
-        test_recall = float(recall_score(split.y_test, y_pred, zero_division=0))
-        test_f1 = float(f1_score(split.y_test, y_pred, zero_division=0))
-        test_roc_auc = float(roc_auc_score(split.y_test, y_prob))
+        test_precision = float(precision_score(split.y_test, y_pred, zero_division="warn"))
+        test_recall = float(recall_score(split.y_test, y_pred, zero_division="warn"))
+        test_f1 = float(f1_score(split.y_test, y_pred, zero_division="warn"))
+        test_roc_auc = float(np.asarray(roc_auc_score(split.y_test, y_prob)).item())
 
         mlflow.log_metrics(
             {
@@ -193,7 +189,7 @@ def _evaluate_candidate(
             mlflow.log_artifact(str(roc_path), artifact_path="plots")
 
         signature = infer_signature(split.X_train, estimator.predict(split.X_train))
-        model_info = mlflow.sklearn.log_model(
+        model_info = mlflow_sklearn.log_model(
             sk_model=estimator,
             name="model",
             signature=signature,

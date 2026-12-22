@@ -39,7 +39,7 @@ def _register_and_tag(
     version = int(registered.version)
     version_str = str(version)
 
-    client.set_registered_model_alias(name=model_name, alias=alias, version=version)
+    client.set_registered_model_alias(name=model_name, alias=alias, version=version_str)
     client.update_model_version(
         name=model_name,
         version=version_str,

@@ -48,6 +48,13 @@ testpaths = ["tests"]
 filterwarnings = [
     # The tests run the modules with `python -m` (runpy) after importing them
     "ignore:.*found in sys.modules:RuntimeWarning",
+    # MLflow warns whenever an inferred schema contains integer columns (they cannot hold NaN)
+    "ignore:.*Inferred schema contains integer column:UserWarning",
+    # MLflow 3.19 still compares df.columns against range(...) internally on pandas 3.1+
+    "ignore:Operation with range is deprecated:DeprecationWarning",
+    "ignore:Operation with range is deprecated:pandas.errors.Pandas4Warning",
+    # MLflow 3.19 still calls codecs.open(), deprecated in Python 3.15
+    "ignore:codecs\\.open\\(\\) is deprecated:DeprecationWarning",
 ]
 
 [tool.coverage.run]

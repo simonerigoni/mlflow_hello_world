@@ -28,8 +28,12 @@ def test_promote_models_ranks_by_cv_not_test_and_sets_aliases(tmp_path: Path) ->
     # Craft a case where test_f1 disagrees with cv_f1 to prove selection uses CV only.
     first, second = results[0], results[1]
     tweaked = [
-        tracking.RunResult(**{**first.__dict__, "cv_f1": 0.91, "cv_roc_auc": 0.92, "test_f1": 0.60}),
-        tracking.RunResult(**{**second.__dict__, "cv_f1": 0.85, "cv_roc_auc": 0.88, "test_f1": 0.99}),
+        tracking.RunResult(
+            **{**first.__dict__, "cv_f1": 0.91, "cv_roc_auc": 0.92, "test_f1": 0.60}
+        ),
+        tracking.RunResult(
+            **{**second.__dict__, "cv_f1": 0.85, "cv_roc_auc": 0.88, "test_f1": 0.99}
+        ),
     ]
 
     promo = registry.promote_models(tweaked, model_name="churn-reg-test")
