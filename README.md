@@ -1,10 +1,10 @@
-# mlflow_hello_world
+# MLflow Hello World
 
-MLflow Hello World
+[![CI](https://github.com/simonerigoni/mlflow_hello_world/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/simonerigoni/mlflow_hello_world/actions/workflows/ci.yml?query=branch%3Amain) [![License](https://img.shields.io/github/license/simonerigoni/mlflow_hello_world)](LICENSE.md) [![Python](https://img.shields.io/badge/python-3.15-blue)](pyproject.toml) [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv) [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit) [![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://renovatebot.com)
 
 ## Introduction
 
-This is a small Hello World project for [MLflow](https://mlflow.org/) 3. It runs completely offline with a local SQLite backend, no Docker and no API keys.
+A simple [MLflow](https://mlflow.org/) 3 Hello World with fake customer churn data. It runs offline with a local SQLite database: no server, no Docker and no API key are needed. It is the MLflow sibling of [dagster_hello_world](https://github.com/simonerigoni/dagster_hello_world) and [dbt_hello_world](https://github.com/simonerigoni/dbt_hello_world).
 
 With one command (`uv run python -m mlflow_hello_world`), the project:
 
@@ -27,34 +27,22 @@ This project uses Python 3.15 and the most important packages are:
 
 ## Project structure
 
+The package lives in `src/mlflow_hello_world`, in the `src` layout:
+
 ```text
-mlflow_hello_world/
-├── data/
-│   ├── DATA.md
-│   └── customers_churn.csv          # Committed synthetic dataset (seed 42, 500 rows)
-├── docs/
-│   └── superpowers/                 # Design spec and implementation plan
-├── src/mlflow_hello_world/
-│   ├── __init__.py
-│   ├── __main__.py                  # Single command that runs the full pipeline
-│   ├── config.py                    # Project constants and Windows-safe URI helpers
-│   ├── data.py                      # Synthetic dataset generator, loader and split
-│   ├── inference.py                 # Loads @champion via pyfunc with @mlflow.trace
-│   ├── plots.py                     # Confusion matrix and ROC curve PNG helpers
-│   ├── registry.py                  # Promotes @champion and @challenger by CV F1
-│   └── tracking.py                  # SQLite backend setup, 5-fold CV and run logging
-├── tests/
-│   ├── COVERAGE.md
-│   ├── TESTS.md
-│   └── test_*.py
-├── pyproject.toml
-├── TODO.md
-└── README.md
+src/mlflow_hello_world
+├── __main__.py   # the one command: tracking, registry and traced predictions
+├── config.py     # settings, as constants, and the Windows-safe URI helpers
+├── data.py       # generates, loads and splits data/customers_churn.csv
+├── plots.py      # the confusion matrix and ROC curve pictures
+├── tracking.py   # the SQLite tracking store, 5-fold CV and the five runs
+├── registry.py   # registers the best two runs as @champion and @challenger
+└── inference.py  # loads @champion and runs the traced predictions
 ```
 
 ## Data
 
-See [data/DATA.md](data/DATA.md) for the schema of `data/customers_churn.csv` and how to regenerate it. All rows are fake and generated deterministically with seed `42`, so every run is reproducible and offline.
+Have a look at the `data` folder and its [DATA.md](data/DATA.md) file.
 
 ## Local configuration
 
@@ -97,17 +85,19 @@ Tests are implemented using `pytest` and coverage is tracked with `pytest-cov`. 
 
 ## Running the code
 
-Run the whole pipeline with one command (works identically in Windows PowerShell and bash):
+One command does everything. Run it from the root of the repository:
 
-```powershell
+```bash
 uv run python -m mlflow_hello_world
 ```
+
+It works the same in PowerShell on Windows and in a Linux or macOS shell. At the end it prints the command that opens the MLflow UI.
 
 Running the command a second time is safe: it reuses the `customer-churn` experiment, logs a fresh set of runs, registers new model versions, and updates `@champion` and `@challenger`.
 
 ### Opening the MLflow UI
 
-Start the local MLflow UI against `temp/mlflow.db`:
+Start the local MLflow UI against `temp/mlflow.db`, from the root of the repository:
 
 ```powershell
 uv run mlflow ui --backend-store-uri sqlite:///temp/mlflow.db
@@ -182,9 +172,25 @@ curl -sS -X POST http://127.0.0.1:5001/invocations \
 
 ## Results
 
-Models are ranked by **5-fold stratified cross-validation F1 (`cv_f1`)** on the 375-row training set (tie-broken by `cv_roc_auc`), while the 125-row held-out test set (`test_f1`, `test_roc_auc`) is used only for final unbiased reporting—never for model selection.
+Models are ranked by **5-fold stratified cross-validation F1 (`cv_f1`)** on the 375-row training set (tie-broken by `cv_roc_auc`). The 125-row held-out test set (`test_f1`, `test_roc_auc`) is used only to report how well the chosen model generalizes, never to choose it.
 
-On the committed `data/customers_churn.csv` (seed `42`), all five models learn clear churn signal (`ROC-AUC ~0.85–0.90`), with the top two promoted to `@champion` and `@challenger` in the local Model Registry and reloaded via `mlflow.pyfunc.load_model` for traced inference.
+The screenshots come from a run of `uv run python -m mlflow_hello_world` followed by the MLflow UI.
+
+The five runs of the `customer-churn` experiment, sorted by `cv_f1`:
+
+![The five runs of the customer-churn experiment in MLflow](images/experiments.png)
+
+The champion run `logreg-alpha-1.0` with its metrics and parameters:
+
+![The champion run logreg-alpha-1.0 in MLflow](images/run-details.png)
+
+The `customer-churn` registered model, with `@champion` on version 1 and `@challenger` on version 2:
+
+![The customer-churn registered model in MLflow](images/model-registry.png)
+
+The `predict_churn` trace with its `prepare_features` and `score_customers` spans:
+
+![The predict_churn trace in MLflow](images/traces.png)
 
 ## List of activities
 

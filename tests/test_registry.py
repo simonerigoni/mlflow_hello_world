@@ -49,6 +49,7 @@ def test_promote_models_ranks_by_cv_not_test_and_sets_aliases(tmp_path: Path) ->
     assert champ_mv.tags["validation_status"] == "approved"
     assert champ_mv.tags["selection_metric"] == "cv_f1"
     assert chall_mv.tags["validation_status"] == "candidate"
+    assert "cross-validation" in (champ_mv.description or "")
 
 
 def test_promote_models_requires_at_least_two_runs() -> None:

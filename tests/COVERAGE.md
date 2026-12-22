@@ -14,6 +14,6 @@
 | tests/test\_inference.py                 |       37 |        0 |    100% |
 | tests/test\_main.py                      |       43 |        0 |    100% |
 | tests/test\_plots.py                     |       32 |        0 |    100% |
-| tests/test\_registry.py                  |       52 |        0 |    100% |
+| tests/test\_registry.py                  |       53 |        0 |    100% |
 | tests/test\_tracking.py                  |       51 |        0 |    100% |
-| **TOTAL**                                |  **640** |    **3** | **99%** |
+| **TOTAL**                                |  **641** |    **3** | **99%** |

@@ -65,7 +65,9 @@ def main(
     print(predictions_df.to_string(index=False))
     print()
     print("Open the MLflow UI with:")
-    print(f"  uv run mlflow ui --backend-store-uri {config.tracking_uri(resolved_db)}")
+    # Absolute URI so the command works from any folder; quoted so a path with spaces
+    # stays one argument in PowerShell and bash.
+    print(f'  uv run mlflow ui --backend-store-uri "{config.tracking_uri(resolved_db)}"')
     return 0
 
 

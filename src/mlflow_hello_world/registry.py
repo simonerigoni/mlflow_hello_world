@@ -44,7 +44,7 @@ def _register_and_tag(
         name=model_name,
         version=version_str,
         description=(
-            f"{result.run_name} ({result.model_family}) selected by 5-fold CV "
+            f"{result.run_name} ({result.model_family}) selected by cross-validation "
             f"(cv_f1={result.cv_f1:.3f}, test_f1={result.test_f1:.3f}, "
             f"test_roc_auc={result.test_roc_auc:.3f})."
         ),

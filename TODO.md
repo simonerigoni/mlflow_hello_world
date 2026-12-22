@@ -8,7 +8,6 @@ Overview of the status of the tasks of this project.
 
 ### To do
 
-- [ ] Capture screenshots of the MLflow UI (Experiments, Run details, Model Registry, Traces) and add them to `images/` and `README.md`
 - [ ] Add a Medium story and a Blogspot post about the project
 
 ### In Progress
@@ -29,3 +28,4 @@ Overview of the status of the tasks of this project.
 - [x] Optional local REST serving instructions (`mlflow models serve --env-manager local`) for Windows PowerShell and bash
 - [x] Use `uv`, `ruff`, `pyright`, `pytest-cov` and `pre-commit`
 - [x] Add shared GitHub Actions CI (`v1.9.0`)
+- [x] Screenshots of the MLflow UI

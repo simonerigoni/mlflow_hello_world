@@ -28,7 +28,8 @@ def test_main_runs_end_to_end_and_is_idempotent(
     assert first_exit == 0
     assert "@champion" in first_out
     assert "@challenger" in first_out
-    assert "mlflow ui --backend-store-uri" in first_out
+    # Quoted so the printed command also works for paths with spaces in PowerShell
+    assert 'mlflow ui --backend-store-uri "sqlite:///' in first_out
 
     second_exit = main(
         dataset_path=config.DATASET_CSV,
