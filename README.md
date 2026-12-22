@@ -90,6 +90,8 @@ It works the same in PowerShell on Windows and in a Linux or macOS shell. At the
 
 Running it again logs five new runs. A new run becomes `@champion` only if its `cv_f1` is strictly higher than the current champion's, and the old champion becomes `@challenger`; otherwise nothing is registered and the aliases stay where they are.
 
+To see the champion change, open `src/mlflow_hello_world/tracking.py` and, in `build_candidate_models`, change the second candidate from `0.1` to `10.0` in both `run_name="logreg-alpha-0.1"` and `alpha=0.1`. Run the command again: `logreg-alpha-10.0` reaches `cv_f1=0.764`, beats `logreg-alpha-1.0` (`0.741`) and becomes `@champion` on a new version, while the old champion becomes `@challenger`. Undo the edit afterwards, for example with `git checkout -- src/mlflow_hello_world/tracking.py`.
+
 ### Opening the MLflow UI
 
 Start the local MLflow UI against `temp/mlflow.db`, from the root of the repository:
