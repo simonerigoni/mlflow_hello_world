@@ -1,0 +1,28 @@
+# Files, directories or patterns that should be excluded from Git tracking
+
+# Temp stuff, for example the local MLflow SQLite database and artifacts
+temp/
+
+# A stray .env file, ignored so it is never committed by accident
+.env
+
+# Virtual environment
+.venv/
+
+# Python compiled files
+__pycache__/
+*.pyc
+
+# Local MLflow stores if created outside temp/
+mlruns/
+mlartifacts/
+*.db
+
+# Pytest cache
+.pytest_cache/
+
+# Ruff cache
+.ruff_cache/
+
+# pytest-cov stuff
+.coverage
