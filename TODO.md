@@ -22,8 +22,8 @@ Overview of the status of the tasks of this project.
 - [x] Five `scikit-learn` candidate runs with 5-fold stratified CV for selection and held-out test evaluation
 - [x] Dataset logging, parameters, metrics, tags, matplotlib plot artifacts, signatures and `skops` model serialization
 - [x] Model Registry promotion with `@champion` and `@challenger` aliases, descriptions and validation tags
-- [x] Reloading `@champion` via `mlflow.pyfunc.load_model` with `@mlflow.trace` parent-child spans
-- [x] One command that does everything (`uv run python -m mlflow_hello_world`), idempotent on repeated runs
+- [x] Reloading `@champion` via `mlflow.pyfunc.load_model` with a readable parent-child trace
+- [x] One command that does everything (`uv run python -m mlflow_hello_world`), safe to run again: `@champion` is replaced only by a better run
 - [x] Configuration as constants in `config.py`, no `.env` file
 - [x] Optional local REST serving instructions (`mlflow models serve --env-manager local`) for Windows PowerShell and bash
 - [x] Use `uv`, `ruff`, `pyright`, `pytest-cov` and `pre-commit`

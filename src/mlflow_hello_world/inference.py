@@ -15,34 +15,33 @@ import pandas as pd  # noqa: E402
 from mlflow_hello_world import config, tracking  # noqa: E402
 
 # Three representative customers spanning low, medium, and high churn risk.
-SAMPLE_CUSTOMERS = pd.DataFrame(
-    [
-        {
-            "tenure_months": 48,
-            "monthly_spend_eur": 190.0,
-            "orders_last_90d": 14,
-            "support_tickets": 0,
-            "days_since_last_order": 7,
-            "is_annual_plan": 1,
-        },
-        {
-            "tenure_months": 14,
-            "monthly_spend_eur": 95.0,
-            "orders_last_90d": 4,
-            "support_tickets": 3,
-            "days_since_last_order": 65,
-            "is_annual_plan": 0,
-        },
-        {
-            "tenure_months": 3,
-            "monthly_spend_eur": 35.0,
-            "orders_last_90d": 1,
-            "support_tickets": 8,
-            "days_since_last_order": 150,
-            "is_annual_plan": 0,
-        },
-    ]
-)
+# Plain records (not a DataFrame) so the trace shows them in full and readable.
+SAMPLE_CUSTOMERS: list[dict[str, float | int]] = [
+    {
+        "tenure_months": 48,
+        "monthly_spend_eur": 190.0,
+        "orders_last_90d": 14,
+        "support_tickets": 0,
+        "days_since_last_order": 7,
+        "is_annual_plan": 1,
+    },
+    {
+        "tenure_months": 14,
+        "monthly_spend_eur": 95.0,
+        "orders_last_90d": 4,
+        "support_tickets": 3,
+        "days_since_last_order": 65,
+        "is_annual_plan": 0,
+    },
+    {
+        "tenure_months": 3,
+        "monthly_spend_eur": 35.0,
+        "orders_last_90d": 1,
+        "support_tickets": 8,
+        "days_since_last_order": 150,
+        "is_annual_plan": 0,
+    },
+]
 
 
 def load_champion_model(
@@ -54,26 +53,34 @@ def load_champion_model(
 
 
 @mlflow.trace(name="prepare_features")
-def _prepare_features(customers_df: pd.DataFrame) -> pd.DataFrame:
-    """Validate and order feature columns before scoring."""
+def _prepare_features(customers: list[dict[str, float | int]]) -> pd.DataFrame:
+    """Validate the records and put the feature columns in training order."""
+    customers_df = pd.DataFrame(customers)
     missing = sorted(set(config.FEATURE_COLUMNS) - set(customers_df.columns))
     if missing:
         raise ValueError(f"Missing feature columns for inference: {missing}")
-    return pd.DataFrame(customers_df[config.FEATURE_COLUMNS]).copy()
+    return pd.DataFrame(customers_df[config.FEATURE_COLUMNS])
 
 
-@mlflow.trace(name="score_customers")
 def _score_customers(model: Any, features: pd.DataFrame) -> list[int]:
     """Run the loaded pyfunc model and return plain Python integer labels."""
-    raw_predictions = model.predict(features)
-    return [int(value) for value in raw_predictions]
+    # A plain span, not @mlflow.trace, so the trace does not record the model object
+    # (its repr is a local path); the inputs are the feature rows as records.
+    with mlflow.start_span(name="score_customers") as span:
+        span.set_inputs({"features": features.to_dict(orient="records")})
+        predictions = [int(value) for value in model.predict(features)]
+        span.set_outputs(predictions)
+    return predictions
 
 
-@mlflow.trace(name="predict_churn")
-def predict_churn(model: Any, customers_df: pd.DataFrame) -> list[int]:
-    """Predict churn for a batch of customers, recording a parent-child MLflow trace."""
-    features = _prepare_features(customers_df)
-    return _score_customers(model, features)
+def predict_churn(customers: list[dict[str, float | int]], model: Any) -> list[int]:
+    """Predict churn for customer records, recording a parent-child MLflow trace."""
+    # Same reason as above: record only the customers, never the model.
+    with mlflow.start_span(name="predict_churn") as span:
+        span.set_inputs({"customers": customers})
+        predictions = _score_customers(model, _prepare_features(customers))
+        span.set_outputs(predictions)
+    return predictions
 
 
 def run_sample_inference(
@@ -86,9 +93,9 @@ def run_sample_inference(
     if db_path is not None and artifacts_dir is not None:
         tracking.configure_tracking(db_path=db_path, artifacts_dir=artifacts_dir)
     model = load_champion_model(model_name=model_name, alias=alias)
-    predictions = predict_churn(model, SAMPLE_CUSTOMERS)
+    predictions = predict_churn(SAMPLE_CUSTOMERS, model)
     mlflow.flush_trace_async_logging()
-    output = SAMPLE_CUSTOMERS.copy()
+    output = pd.DataFrame(SAMPLE_CUSTOMERS)
     output["predicted_churn"] = predictions
     return output, predictions
 

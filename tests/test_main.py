@@ -14,7 +14,7 @@ from mlflow_hello_world.__main__ import main
 def test_main_runs_end_to_end_and_is_idempotent(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Running main() twice succeeds, prints the UI command, and updates aliases cleanly."""
+    """Running main() twice succeeds, and the identical second run registers nothing."""
     db_path = tmp_path / "mlflow.db"
     artifacts_dir = tmp_path / "mlartifacts"
 
@@ -37,7 +37,9 @@ def test_main_runs_end_to_end_and_is_idempotent(
         artifacts_dir=artifacts_dir,
         cv_folds=3,
     )
+    second_out = capsys.readouterr().out
     assert second_exit == 0
+    assert "Champion kept" in second_out
 
     client = MlflowClient(tracking_uri=config.tracking_uri(db_path))
     exp = client.get_experiment_by_name(config.EXPERIMENT_NAME)
@@ -47,7 +49,9 @@ def test_main_runs_end_to_end_and_is_idempotent(
 
     champ = client.get_model_version_by_alias(config.REGISTERED_MODEL_NAME, config.CHAMPION_ALIAS)
     chall = client.get_model_version_by_alias(config.REGISTERED_MODEL_NAME, config.CHALLENGER_ALIAS)
-    assert champ.version != chall.version
+    # The second run logs new runs but adds no versions and leaves the aliases alone.
+    assert (int(champ.version), int(chall.version)) == (1, 2)
+    assert len(client.search_model_versions(f"name='{config.REGISTERED_MODEL_NAME}'")) == 2
 
     traces = mlflow.search_traces(locations=[exp.experiment_id])
     assert len(traces) >= 2

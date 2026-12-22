@@ -15,6 +15,14 @@ from mlflow.exceptions import MlflowException  # noqa: E402
 from mlflow_hello_world import config, data, inference, registry, tracking  # noqa: E402
 
 
+def _alias_line(label: str, model_name: str, alias: str, entry: registry.RegisteredVersion) -> str:
+    """One summary line for an alias, e.g. Champion: models:/customer-churn@champion (v1, ...)."""
+    return (
+        f"{label} models:/{model_name}@{alias} (v{entry.version}, {entry.run_name}, "
+        f"cv_f1={entry.cv_f1:.3f}, test_f1={entry.test_f1:.3f})"
+    )
+
+
 def main(
     dataset_path: Path | None = None,
     db_path: Path | None = None,
@@ -50,16 +58,9 @@ def main(
     print(tracking.format_results_table(results))
     print()
     print("=== Model Registry ===")
-    print(
-        f"Champion:   models:/{promo.model_name}@{config.CHAMPION_ALIAS} "
-        f"(v{promo.champion_version}, {promo.champion.run_name}, "
-        f"cv_f1={promo.champion.cv_f1:.3f}, test_f1={promo.champion.test_f1:.3f})"
-    )
-    print(
-        f"Challenger: models:/{promo.model_name}@{config.CHALLENGER_ALIAS} "
-        f"(v{promo.challenger_version}, {promo.challenger.run_name}, "
-        f"cv_f1={promo.challenger.cv_f1:.3f}, test_f1={promo.challenger.test_f1:.3f})"
-    )
+    print(promo.outcome[0].upper() + promo.outcome[1:])
+    print(_alias_line("Champion:  ", promo.model_name, config.CHAMPION_ALIAS, promo.champion))
+    print(_alias_line("Challenger:", promo.model_name, config.CHALLENGER_ALIAS, promo.challenger))
     print()
     print("=== Traced @champion Sample Predictions ===")
     print(predictions_df.to_string(index=False))
