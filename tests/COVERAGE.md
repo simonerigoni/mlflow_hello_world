@@ -1,0 +1,19 @@
+| Name                                     |    Stmts |     Miss |   Cover |
+|----------------------------------------- | -------: | -------: | ------: |
+| src/mlflow\_hello\_world/\_\_init\_\_.py |        0 |        0 |    100% |
+| src/mlflow\_hello\_world/\_\_main\_\_.py |       39 |        0 |    100% |
+| src/mlflow\_hello\_world/config.py       |       46 |        0 |    100% |
+| src/mlflow\_hello\_world/data.py         |       51 |        1 |     98% |
+| src/mlflow\_hello\_world/inference.py    |       41 |        0 |    100% |
+| src/mlflow\_hello\_world/plots.py        |       40 |        0 |    100% |
+| src/mlflow\_hello\_world/registry.py     |       63 |        2 |     97% |
+| src/mlflow\_hello\_world/tracking.py     |       82 |        0 |    100% |
+| tests/\_\_init\_\_.py                    |        0 |        0 |    100% |
+| tests/test\_config.py                    |       31 |        0 |    100% |
+| tests/test\_data.py                      |       61 |        0 |    100% |
+| tests/test\_inference.py                 |       37 |        0 |    100% |
+| tests/test\_main.py                      |       46 |        0 |    100% |
+| tests/test\_plots.py                     |       32 |        0 |    100% |
+| tests/test\_registry.py                  |       80 |        0 |    100% |
+| tests/test\_tracking.py                  |       51 |        0 |    100% |
+| **TOTAL**                                |  **700** |    **3** | **99%** |
