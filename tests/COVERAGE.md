@@ -9,11 +9,11 @@
 | src/mlflow\_hello\_world/registry.py     |       63 |        2 |     97% |
 | src/mlflow\_hello\_world/tracking.py     |       82 |        0 |    100% |
 | tests/\_\_init\_\_.py                    |        0 |        0 |    100% |
-| tests/test\_config.py                    |       31 |        0 |    100% |
+| tests/test\_config.py                    |       30 |        0 |    100% |
 | tests/test\_data.py                      |       61 |        0 |    100% |
 | tests/test\_inference.py                 |       37 |        0 |    100% |
 | tests/test\_main.py                      |       46 |        0 |    100% |
 | tests/test\_plots.py                     |       32 |        0 |    100% |
 | tests/test\_registry.py                  |       80 |        0 |    100% |
 | tests/test\_tracking.py                  |       51 |        0 |    100% |
-| **TOTAL**                                |  **700** |    **3** | **99%** |
+| **TOTAL**                                |  **699** |    **3** | **99%** |
