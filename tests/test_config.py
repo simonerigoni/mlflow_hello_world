@@ -7,6 +7,7 @@ import pytest
 
 from mlflow_hello_world import config
 
+# Printed by `python -m mlflow_hello_world.config`, in definition order.
 CONSTANTS = [
     "PROJECT_NAME",
     "ROOT",
@@ -58,11 +59,13 @@ def test_artifacts_uri_returns_file_uri(tmp_path: Path) -> None:
     assert uri == artifacts.resolve().as_uri()
 
 
-def test_module_main_prints_all_constants(capsys: pytest.CaptureFixture[str]) -> None:
-    """Running python -m mlflow_hello_world.config prints every setting."""
+def test_python_dash_m_prints_constants(capsys: pytest.CaptureFixture[str]) -> None:
+    """python -m mlflow_hello_world.config prints each constant's name and value."""
     runpy.run_module("mlflow_hello_world.config", run_name="__main__")
-    out = capsys.readouterr().out
-    for name in CONSTANTS:
-        assert f"{name} =" in out
-    assert "tracking_uri() =" in out
-    assert "artifacts_uri() =" in out
+    lines = capsys.readouterr().out.splitlines()
+    expected = [f"{name} = {getattr(config, name)!r}" for name in CONSTANTS]
+    expected += [
+        f"tracking_uri() = {config.tracking_uri()!r}",
+        f"artifacts_uri() = {config.artifacts_uri()!r}",
+    ]
+    assert lines == expected
