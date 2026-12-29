@@ -1,6 +1,6 @@
 # Files, directories or patterns that should be excluded from Git tracking
 
-# Temp stuff, for example the local MLflow SQLite database and artifacts
+# Temp stuff
 temp/
 
 # A stray .env file, ignored so it is never committed by accident
