@@ -64,9 +64,11 @@ MLflow 3 sends anonymous usage telemetry by default. The Python modules of this 
 
 ## Code Quality
 
-Code quality is maintained through automated checks and linting using pre-commit. You can change the hooks in `.pre-commit-config.yaml`.
+Code quality is maintained through automated checks and linting using pre-commit.
 
-To trigger the pre-commit hooks without an actual commit you can run `uv run pre-commit run --all-files -v`.
+Pre-commit is a framework for managing and maintaining multi-language pre-commit hooks. A pre-commit hook is a script that runs before a commit operation in a version control system. This allows to shift left code quality checks and remediations. You can change the hooks by updating the file `.pre-commit-config.yaml`.
+
+To trigger the pre-commit hooks without an actual commit you can run `pre-commit run --all-files -v`.
 
 It is also possible to run manually the individual tools:
 
