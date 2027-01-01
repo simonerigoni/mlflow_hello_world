@@ -3,14 +3,18 @@
 # python -m mlflow_hello_world.tracking
 """Configure MLflow tracking, train candidate churn models and log runs."""
 
+import logging
 import os
 import tempfile
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 # Disable MLflow usage telemetry by default before importing mlflow so local runs stay offline.
 os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
+os.environ.setdefault("MLFLOW_LOGGING_LEVEL", "WARNING")
+os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
 import mlflow  # noqa: E402
 import numpy as np  # noqa: E402
@@ -50,17 +54,37 @@ class CandidateModel:
 class RunResult:
     """Key identifiers and evaluation metrics produced by a single MLflow run."""
 
-    run_id: str
     run_name: str
     model_family: str
     model_uri: str
     cv_f1: float
     cv_roc_auc: float
-    test_accuracy: float
-    test_precision: float
-    test_recall: float
     test_f1: float
     test_roc_auc: float
+
+
+class _OncePipWarning(logging.Filter):
+    """Show MLflow's harmless missing-pip warning only once per process."""
+
+    shown = False
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.getMessage().startswith("Failed to resolve installed pip version"):
+            if self.shown:
+                return False
+            self.shown = True
+        return True
+
+
+PIP_WARNING_FILTER = _OncePipWarning()
+
+
+def quiet_harmless_warnings() -> None:
+    # The dataset has no missing values; the README explains this and the remaining warning.
+    warnings.filterwarnings(
+        "ignore", message=".*Inferred schema contains integer column", category=UserWarning
+    )
+    logging.getLogger("mlflow.utils.environment").addFilter(PIP_WARNING_FILTER)
 
 
 def configure_tracking(
@@ -145,7 +169,7 @@ def _evaluate_candidate(
     cv_f1 = float(cv_scores["test_f1"].mean())
     cv_roc_auc = float(cv_scores["test_roc_auc"].mean())
 
-    with mlflow.start_run(run_name=candidate.run_name) as run:
+    with mlflow.start_run(run_name=candidate.run_name):
         mlflow.log_input(training_dataset, context="training")
         mlflow.set_tags(
             {
@@ -198,15 +222,11 @@ def _evaluate_candidate(
         )
 
         return RunResult(
-            run_id=run.info.run_id,
             run_name=candidate.run_name,
             model_family=model_family,
             model_uri=model_info.model_uri,
             cv_f1=cv_f1,
             cv_roc_auc=cv_roc_auc,
-            test_accuracy=test_accuracy,
-            test_precision=test_precision,
-            test_recall=test_recall,
             test_f1=test_f1,
             test_roc_auc=test_roc_auc,
         )
@@ -219,6 +239,7 @@ def run_experiments(
     experiment_name: str = config.EXPERIMENT_NAME,
     cv_folds: int = config.CV_FOLDS,
     seed: int = config.RANDOM_SEED,
+    dataset_path: Path = config.DATASET_CSV,
 ) -> list[RunResult]:
     """Configure tracking and log all five candidate model runs."""
     configure_tracking(
@@ -226,11 +247,24 @@ def run_experiments(
         artifacts_dir=artifacts_dir,
         experiment_name=experiment_name,
     )
-    training_dataset = from_pandas(
-        split.train_df,
-        targets=config.TARGET_COLUMN,
-        name="customers_churn_train",
-    )
+    # Store a relative path so the MLflow database does not contain local user folders.
+    absolute_dataset_path = dataset_path.resolve()
+    project_root = config.ROOT.resolve()
+    if absolute_dataset_path.is_relative_to(project_root):
+        source = absolute_dataset_path.relative_to(project_root).as_posix()
+    else:
+        source = absolute_dataset_path.name
+    with warnings.catch_warnings():
+        # MLflow registers the same local source twice; both registrations store this path.
+        warnings.filterwarnings(
+            "ignore", message="The specified dataset source can be interpreted in multiple ways"
+        )
+        training_dataset = from_pandas(
+            split.train_df,
+            source=source,
+            targets=config.TARGET_COLUMN,
+            name="customers_churn_train",
+        )
 
     return [
         _evaluate_candidate(candidate, split, training_dataset, cv_folds, seed)
@@ -252,6 +286,7 @@ def format_results_table(results: list[RunResult]) -> str:
 
 
 if __name__ == "__main__":
+    quiet_harmless_warnings()
     df = data.load_dataset(config.DATASET_CSV)
     dataset_split = data.split_dataset(df)
     run_results = run_experiments(dataset_split)

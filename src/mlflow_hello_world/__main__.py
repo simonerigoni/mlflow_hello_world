@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 
 os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
+os.environ.setdefault("MLFLOW_LOGGING_LEVEL", "WARNING")
+os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
 from mlflow.exceptions import MlflowException  # noqa: E402
 
@@ -43,6 +45,7 @@ def main(
             db_path=resolved_db,
             artifacts_dir=resolved_artifacts,
             cv_folds=resolved_folds,
+            dataset_path=resolved_dataset,
         )
         promo = registry.promote_models(results)
         predictions_df, _ = inference.run_sample_inference(
@@ -73,4 +76,5 @@ def main(
 
 
 if __name__ == "__main__":
+    tracking.quiet_harmless_warnings()
     raise SystemExit(main())

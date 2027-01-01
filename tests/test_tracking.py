@@ -1,11 +1,15 @@
 """Integration tests of experiment tracking against a temporary SQLite store."""
 
+import json
+import logging
 import runpy
+import warnings
 from pathlib import Path
 
 import mlflow
 import pytest
 from mlflow import MlflowClient
+from mlflow.models import infer_signature
 
 from mlflow_hello_world import config, data, tracking
 
@@ -57,24 +61,60 @@ def test_run_experiments_logs_five_runs_with_cv_and_test_metrics(
     assert not (tmp_path / "mlruns").exists()
 
     client = MlflowClient(tracking_uri=config.tracking_uri(db_path))
+    experiment = client.get_experiment_by_name("churn-test")
+    assert experiment is not None
+    runs = {run.info.run_name: run for run in client.search_runs([experiment.experiment_id])}
     for result in results:
         assert 0.0 <= result.cv_f1 <= 1.0
         assert 0.5 <= result.cv_roc_auc <= 1.0
         assert 0.0 <= result.test_f1 <= 1.0
         assert 0.5 <= result.test_roc_auc <= 1.0
 
-        run = client.get_run(result.run_id)
+        run = runs[result.run_name]
+        # The source is the CSV, recorded without the user's absolute local path.
+        assert run.inputs is not None
+        dataset = run.inputs.dataset_inputs[0].dataset
+        assert dataset.source_type == "local"
+        assert json.loads(dataset.source) == {"uri": "data/customers_churn.csv"}
         for key in ("cv_f1", "cv_roc_auc", "test_accuracy", "test_f1", "test_roc_auc"):
             assert key in run.data.metrics
         assert run.data.tags["model_family"] == result.model_family
 
-        artifact_paths = {a.path for a in client.list_artifacts(result.run_id, "plots")}
+        artifact_paths = {a.path for a in client.list_artifacts(run.info.run_id, "plots")}
         assert artifact_paths == {"plots/confusion_matrix.png", "plots/roc_curve.png"}
 
         # Every logged model (including skops tree models) must reload cleanly via pyfunc.
         loaded = mlflow.pyfunc.load_model(result.model_uri)
         preds = loaded.predict(split.X_test.head(3))
         assert len(preds) == 3
+
+
+def test_quiet_harmless_warnings(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The integer schema warning is hidden, the pip warning is shown once, and others remain."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        tracking.configure_tracking(tmp_path / "mlflow.db", tmp_path / "artifacts")
+        tracking.quiet_harmless_warnings()
+        data_frame = data.generate_churn_dataset(n_rows=20)
+        for _ in range(2):
+            infer_signature(data_frame)
+        warnings.warn("another warning", UserWarning, stacklevel=1)
+
+    messages = [str(w.message) for w in caught]
+    assert sum("Inferred schema contains integer" in m for m in messages) == 0
+    assert "another warning" in messages
+
+    logger = logging.getLogger("mlflow.utils.environment")
+    monkeypatch.setattr(tracking.PIP_WARNING_FILTER, "shown", False)
+    with caplog.at_level(logging.WARNING, logger=logger.name):
+        logger.warning("Failed to resolve installed pip version.")
+        logger.warning("Failed to resolve installed pip version.")
+        logger.warning("another environment warning")
+    pip_messages = [r.message for r in caplog.records]
+    assert pip_messages.count("Failed to resolve installed pip version.") == 1
+    assert "another environment warning" in pip_messages
 
 
 def test_module_main_runs_tracking_and_prints_table(
