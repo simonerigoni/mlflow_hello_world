@@ -43,9 +43,6 @@ FEATURE_COLUMNS = [
 ]
 TARGET_COLUMN = "churned"
 
-# Port used in the optional `mlflow models serve` example in the README.
-SERVING_PORT = 5001
-
 
 def tracking_uri(db_path: Path = TRACKING_DB) -> str:
     """Build a Windows- and Linux-safe SQLAlchemy SQLite tracking URI.
@@ -80,6 +77,5 @@ if __name__ == "__main__":
     print(f"{CV_FOLDS = }")
     print(f"{FEATURE_COLUMNS = }")
     print(f"{TARGET_COLUMN = }")
-    print(f"{SERVING_PORT = }")
     print(f"{tracking_uri() = }")
     print(f"{artifacts_uri() = }")

@@ -1,6 +1,9 @@
 """Unit tests of the config module."""
 
+import os
 import runpy
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -27,7 +30,6 @@ CONSTANTS = [
     "CV_FOLDS",
     "FEATURE_COLUMNS",
     "TARGET_COLUMN",
-    "SERVING_PORT",
 ]
 
 
@@ -69,3 +71,30 @@ def test_python_dash_m_prints_constants(capsys: pytest.CaptureFixture[str]) -> N
         f"artifacts_uri() = {config.artifacts_uri()!r}",
     ]
     assert lines == expected
+
+
+def test_modules_hide_informational_mlflow_logs() -> None:
+    """Every MLflow command shows warnings and errors, but not informational MLflow logs."""
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in ("MLFLOW_LOGGING_LEVEL", "MLFLOW_DISABLE_AGENT_HINT")
+    }
+    for module in ["__main__", "tracking", "registry", "inference"]:
+        code = (
+            f"import mlflow_hello_world.{module}, logging, os; "
+            "logger = logging.getLogger('mlflow.test'); "
+            "logger.info('informational message'); "
+            "logger.warning('important warning'); "
+            "print(os.environ.get('MLFLOW_DISABLE_AGENT_HINT'))"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert "informational message" not in result.stderr
+        assert "important warning" in result.stderr
+        assert result.stdout.strip() == "1"

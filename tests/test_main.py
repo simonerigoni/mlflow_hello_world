@@ -1,6 +1,8 @@
 """End-to-end tests of the CLI entry point (python -m mlflow_hello_world)."""
 
+import json
 import runpy
+import shutil
 from pathlib import Path
 
 import mlflow
@@ -18,8 +20,11 @@ def test_main_runs_end_to_end_and_is_idempotent(
     db_path = tmp_path / "mlflow.db"
     artifacts_dir = tmp_path / "mlartifacts"
 
+    # A dataset outside the repository is recorded by file name only.
+    external_dataset = tmp_path / "external_churn.csv"
+    shutil.copyfile(config.DATASET_CSV, external_dataset)
     first_exit = main(
-        dataset_path=config.DATASET_CSV,
+        dataset_path=external_dataset,
         db_path=db_path,
         artifacts_dir=artifacts_dir,
         cv_folds=3,
@@ -46,6 +51,13 @@ def test_main_runs_end_to_end_and_is_idempotent(
     assert exp is not None
     runs = client.search_runs(experiment_ids=[exp.experiment_id])
     assert len(runs) == 10
+    sources = [
+        json.loads(run.inputs.dataset_inputs[0].dataset.source)["uri"]
+        for run in runs
+        if run.inputs is not None
+    ]
+    # MLflow reuses the first dataset when the name and content are the same.
+    assert sources == ["external_churn.csv"] * 10
 
     champ = client.get_model_version_by_alias(config.REGISTERED_MODEL_NAME, config.CHAMPION_ALIAS)
     chall = client.get_model_version_by_alias(config.REGISTERED_MODEL_NAME, config.CHALLENGER_ALIAS)
