@@ -130,18 +130,53 @@ The answer is the prediction `1`: this customer is likely to churn. On macOS or 
 | `uv run python -m mlflow_hello_world.data` | Regenerates `data/customers_churn.csv` and prints a preview |
 | `uv run python -m mlflow_hello_world.plots` | Saves sample confusion matrix and ROC curve PNGs into `temp/` |
 | `uv run python -m mlflow_hello_world.tracking` | Runs the 5 experiments and prints the CV / test metrics table |
-| `uv run python -m mlflow_hello_world.registry` | Prints the registered versions and aliases of `customer-churn` |
+| `uv run python -m mlflow_hello_world.registry` | Prints the `@champion` and `@challenger` aliases of `customer-churn` and the versions they point to |
 | `uv run python -m mlflow_hello_world.inference` | Loads `@champion` and runs traced predictions on 3 sample customers |
+
+### Troubleshooting
+
+The Python modules show MLflow warnings and errors by default. To see all MLflow logs while troubleshooting, set `$env:MLFLOW_LOGGING_LEVEL = "INFO"` in PowerShell or `export MLFLOW_LOGGING_LEVEL=INFO` in bash before running the command.
+
+The main command and the tracking command hide MLflow's repeated warning about integer columns in the model schema. The training data has no missing values; if a prediction request does have a missing value in an integer column, the served model rejects it.
+
+These remaining messages are harmless:
+
+- **`Failed to resolve installed pip version`**: uv environments do not include `pip` by default. MLflow shows this warning once and writes `pip` without a version into the saved model's `conda.yaml`. Serving with `--env-manager local`, as shown above, still works.
+- **`Registered model 'customer-churn' already exists`**: MLflow prints this when it adds a second version to the same registered model, as it does for the first `@challenger` and for any later champion. The new version is still created.
+
+### Clean up
+
+To start again from scratch, stop the MLflow UI and the model server with `Ctrl+C`, then delete the `temp/` folder from the root of the repository. In PowerShell:
+
+```powershell
+Remove-Item -Recurse -Force temp
+```
+
+On macOS or Linux, run `rm -rf temp`. This removes all runs, registered models, traces and artifacts. The next run of `uv run python -m mlflow_hello_world` creates them again and registers the first `@champion` and `@challenger`. Use this to reset the results after the champion-change exercise too, after undoing the edit to `tracking.py`.
 
 ## Results
 
 Models are chosen by 5-fold cross-validation F1 (`cv_f1`) on the 375 training rows. The 125 test rows (`test_f1`, `test_roc_auc`) only report how well the chosen model generalizes.
 
+The table shows the output of the first run on the default data:
+
+| Run | `cv_f1` | `cv_roc_auc` | `test_f1` | `test_roc_auc` |
+| --- | ---: | ---: | ---: | ---: |
+| `logreg-alpha-1.0` | 0.741 | 0.895 | 0.721 | 0.866 |
+| `logreg-alpha-0.1` | 0.721 | 0.895 | 0.721 | 0.866 |
+| `gb-depth-3` | 0.712 | 0.868 | 0.667 | 0.857 |
+| `rf-depth-8` | 0.709 | 0.890 | 0.712 | 0.869 |
+| `rf-depth-4` | 0.681 | 0.893 | 0.593 | 0.873 |
+
+`logreg-alpha-1.0` becomes `@champion` because it has the highest `cv_f1` (0.741). `logreg-alpha-0.1` has the second highest `cv_f1` (0.721) and becomes `@challenger`. The two logistic regression models predict the test rows equally well in terms of `test_f1`, but the choice between them uses only cross-validation.
+
+In the MLflow UI, open **Experiments** > `customer-churn` > **Training runs** to compare the metrics, and use **Columns** to show more of them. Open a run to see its parameters and dataset, and its **Artifacts** tab to see the `confusion_matrix.png` and `roc_curve.png` plots. Under **Models**, open `customer-churn` to see which versions have the `@champion` and `@challenger` aliases. In the experiment's **Traces** tab, open `predict_churn` to see the sample customers, the `prepare_features` and `score_customers` steps, and the predicted labels.
+
 The screenshots come from a run of `uv run python -m mlflow_hello_world` followed by the MLflow UI.
 
-The five runs of the `customer-churn` experiment, sorted by `cv_f1`:
+The five runs of the `customer-churn` experiment, sorted by `cv_f1`, followed by the plot artifacts of the champion run:
 
-![The five runs of the customer-churn experiment in MLflow](images/experiments.png)
+![The five runs of the customer-churn experiment in MLflow and the champion's plots](images/experiments.png)
 
 The champion run `logreg-alpha-1.0` with its metrics and parameters:
 
